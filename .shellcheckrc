@@ -1,0 +1,3 @@
+# Allow shellcheck to follow 'source' statements between the scripts.
+external-sources=true
+source-path=SCRIPTDIR
