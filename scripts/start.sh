@@ -17,10 +17,15 @@ set -euo pipefail
 # shellcheck source=common.sh
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
+# On failure: show the last database log lines to help with debugging.
 cleanup() {
     local status=$?
     if [[ $status -ne 0 ]]; then
-        log "start-up aborted (exit code $status)"
+        if [[ -n "${DB_CONTAINER:-}" ]] && container_exists "$DB_CONTAINER"; then
+            warn "last log lines of '$DB_CONTAINER':"
+            docker logs --tail 15 "$DB_CONTAINER" 2>&1 | sed 's/^/    /' >&2 || true
+        fi
+        warn "start-up aborted (exit code $status); run ./scripts/stop.sh to clean up"
     fi
 }
 
@@ -67,7 +72,23 @@ start_database() {
     docker run --detach         --name "$DB_CONTAINER"         --network "$NETWORK_NAME"         --restart unless-stopped         -e POSTGRES_DB -e POSTGRES_USER -e POSTGRES_PASSWORD         --volume "$VOLUME_NAME:/var/lib/postgresql"         "$POSTGRES_IMAGE" >/dev/null
 }
 
-wait_for_db()    { log "TODO: wait for pg_isready"; }
+# Waits until PostgreSQL accepts TCP connections. Checking 127.0.0.1
+# (not the Unix socket) skips the temporary server the image runs
+# while it initialises a new database.
+wait_for_db() {
+    local waited=0
+    log "waiting for PostgreSQL to be ready (timeout ${DB_READY_TIMEOUT}s)"
+    until docker exec "$DB_CONTAINER"             pg_isready -q -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"; do
+        container_running "$DB_CONTAINER"             || die "database container '$DB_CONTAINER' stopped unexpectedly"
+        if (( waited >= DB_READY_TIMEOUT )); then
+            die "PostgreSQL was not ready after ${DB_READY_TIMEOUT}s"
+        fi
+        sleep 1
+        waited=$((waited + 1))
+    done
+    log "PostgreSQL is ready (after ${waited}s)"
+}
+
 build_image()    { log "TODO: build application image"; }
 run_app()        { log "TODO: run application container"; }
 
