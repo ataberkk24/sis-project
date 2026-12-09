@@ -14,16 +14,8 @@
 
 set -euo pipefail
 
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
-readonly SCRIPT_DIR PROJECT_ROOT
-
-log()  { printf '[start] %s\n' "$*"; }
-die()  { printf '[start] ERROR: %s\n' "$*" >&2; exit 1; }
-
-on_error() {
-    printf '[start] ERROR: command failed on line %s\n' "$1" >&2
-}
+# shellcheck source=scripts/common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 cleanup() {
     local status=$?
@@ -32,13 +24,9 @@ cleanup() {
     fi
 }
 
-trap 'on_error $LINENO' ERR
+trap 'on_error $LINENO $?' ERR
 trap cleanup EXIT
 
-require_docker() {
-    command -v docker >/dev/null 2>&1 || die "docker is not installed"
-    docker info >/dev/null 2>&1 || die "docker daemon is not running"
-}
 
 create_network() { log "TODO: create network"; }
 create_volume()  { log "TODO: create volume"; }
@@ -50,6 +38,7 @@ run_app()        { log "TODO: run application container"; }
 main() {
     cd "$PROJECT_ROOT"
     require_docker
+    load_env
     create_network
     create_volume
     start_database
