@@ -94,7 +94,15 @@ wait_for_db() {
     log "PostgreSQL is ready (after ${waited}s)"
 }
 
-build_image()    { log "TODO: build application image"; }
+# Builds the application image from the project Dockerfile. Docker's
+# layer cache makes repeated builds fast when nothing has changed.
+build_image() {
+    local image="$APP_IMAGE:$APP_TAG"
+    log "building application image '$image'"
+    docker build --quiet --tag "$image" "$PROJECT_ROOT" >/dev/null
+    log "image '$image' is up to date"
+}
+
 run_app()        { log "TODO: run application container"; }
 
 main() {
