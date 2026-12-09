@@ -47,7 +47,26 @@ create_volume() {
     fi
 }
 
-start_database() { log "TODO: start PostgreSQL container"; }
+# Official PostgreSQL container on the private network (no published port).
+# PostgreSQL 18+ images keep their data under /var/lib/postgresql.
+start_database() {
+    if container_running "$DB_CONTAINER"; then
+        log "database container '$DB_CONTAINER' is already running"
+        return 0
+    fi
+    if container_exists "$DB_CONTAINER"; then
+        # A stopped container may point to an old network; recreate it.
+        # The data is safe because it lives in the named volume.
+        log "removing stopped database container '$DB_CONTAINER'"
+        docker rm "$DB_CONTAINER" >/dev/null
+    fi
+
+    log "starting database container '$DB_CONTAINER' ($POSTGRES_IMAGE)"
+    # Credentials are passed by name (-e VAR) so they do not appear in
+    # the process list; values come from .env via load_env.
+    docker run --detach         --name "$DB_CONTAINER"         --network "$NETWORK_NAME"         --restart unless-stopped         -e POSTGRES_DB -e POSTGRES_USER -e POSTGRES_PASSWORD         --volume "$VOLUME_NAME:/var/lib/postgresql"         "$POSTGRES_IMAGE" >/dev/null
+}
+
 wait_for_db()    { log "TODO: wait for pg_isready"; }
 build_image()    { log "TODO: build application image"; }
 run_app()        { log "TODO: run application container"; }
