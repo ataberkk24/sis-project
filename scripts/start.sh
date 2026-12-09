@@ -96,10 +96,13 @@ wait_for_db() {
 
 # Builds the application image from the project Dockerfile. Docker's
 # layer cache makes repeated builds fast when nothing has changed.
+# --provenance=false: the provenance attestation contains a timestamp,
+# which would give every build a new image ID even when nothing changed
+# (and make run_app recreate the container on every start).
 build_image() {
     local image="$APP_IMAGE:$APP_TAG"
     log "building application image '$image'"
-    docker build --quiet --tag "$image" "$PROJECT_ROOT" >/dev/null
+    docker build --quiet --provenance=false --tag "$image" "$PROJECT_ROOT" >/dev/null
     log "image '$image' is up to date"
 }
 
