@@ -2,7 +2,7 @@
 #
 # start.sh - start the Student Information System.
 #
-# Planned steps (implemented in Week 2):
+# Steps:
 #   1. create the private Docker network      (if missing)
 #   2. create the named volume for PostgreSQL  (if missing)
 #   3. start the PostgreSQL container          (if not running)
@@ -103,7 +103,31 @@ build_image() {
     log "image '$image' is up to date"
 }
 
-run_app()        { log "TODO: run application container"; }
+# Runs the application container on the private network. It stays up
+# (sleep infinity) so CLI commands can be executed in it with docker exec.
+# The container is recreated only when the image has changed.
+run_app() {
+    local image="$APP_IMAGE:$APP_TAG"
+    local image_id current_id
+    image_id="$(docker image inspect -f '{{.Id}}' "$image")"
+
+    if container_running "$APP_CONTAINER"; then
+        current_id="$(docker container inspect -f '{{.Image}}' "$APP_CONTAINER")"
+        if [[ "$current_id" == "$image_id" ]]; then
+            log "application container '$APP_CONTAINER' is already running"
+            return 0
+        fi
+        log "image changed - recreating '$APP_CONTAINER'"
+    fi
+    if container_exists "$APP_CONTAINER"; then
+        docker rm -f "$APP_CONTAINER" >/dev/null
+    fi
+
+    log "starting application container '$APP_CONTAINER'"
+    # libpq reads the PG* variables, so the app needs no config file.
+    PGHOST="$DB_CONTAINER" PGDATABASE="$POSTGRES_DB"     PGUSER="$POSTGRES_USER" PGPASSWORD="$POSTGRES_PASSWORD"     docker run --detach --init         --name "$APP_CONTAINER"         --network "$NETWORK_NAME"         --restart unless-stopped         -e PGHOST -e PGDATABASE -e PGUSER -e PGPASSWORD         "$image" sleep infinity >/dev/null
+}
+
 
 main() {
     cd "$PROJECT_ROOT"
@@ -115,7 +139,7 @@ main() {
     wait_for_db
     build_image
     run_app
-    log "done"
+    log "done - try: docker exec $APP_CONTAINER sis-app --help"
 }
 
 main "$@"
