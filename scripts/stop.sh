@@ -11,11 +11,10 @@
 
 set -euo pipefail
 
-# shellcheck source=scripts/common.sh
+# shellcheck source=common.sh
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 trap 'on_error $LINENO $?' ERR
-
 
 remove_app_container() { log "TODO: remove application container"; }
 remove_db_container()  { log "TODO: remove PostgreSQL container"; }

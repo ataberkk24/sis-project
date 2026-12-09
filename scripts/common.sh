@@ -45,6 +45,7 @@ load_env() {
     if [[ ! -f "$env_file" ]]; then
         [[ -f "$example" ]] || die ".env and .env.example are both missing"
         cp "$example" "$env_file"
+        chmod 600 "$env_file"
         warn ".env not found - created it from .env.example (change POSTGRES_PASSWORD)"
     fi
 

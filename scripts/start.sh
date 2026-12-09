@@ -14,7 +14,7 @@
 
 set -euo pipefail
 
-# shellcheck source=scripts/common.sh
+# shellcheck source=common.sh
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 cleanup() {
@@ -26,7 +26,6 @@ cleanup() {
 
 trap 'on_error $LINENO $?' ERR
 trap cleanup EXIT
-
 
 create_network() { log "TODO: create network"; }
 create_volume()  { log "TODO: create volume"; }
