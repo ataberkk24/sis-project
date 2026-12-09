@@ -11,7 +11,10 @@ source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 trap 'on_error $LINENO $?' ERR
 
-row() { printf '  %-12s %-22s %s\n' "$1" "$2" "$3"; }
+row() { printf '  %-10s %-34s %s\n' "$1" "$2" "$3"; }
+
+# Joins words with single spaces and drops the trailing one.
+join_words() { tr -s ' \n' ' ' | sed 's/ $//'; }
 
 container_status() {
     local name="$1" state image
@@ -27,7 +30,7 @@ container_status() {
 network_status() {
     local members
     if network_exists "$NETWORK_NAME"; then
-        members="$(docker network inspect -f '{{range .Containers}}{{.Name}} {{end}}' "$NETWORK_NAME")"
+        members="$(docker network inspect -f '{{range .Containers}}{{.Name}} {{end}}' "$NETWORK_NAME" | join_words)"
         row "network" "$NETWORK_NAME" "present (members: ${members:-none})"
     else
         row "network" "$NETWORK_NAME" "not created"
@@ -37,7 +40,7 @@ network_status() {
 volume_status() {
     local users
     if volume_exists "$VOLUME_NAME"; then
-        users="$(docker ps -a --filter "volume=$VOLUME_NAME" --format '{{.Names}}' | tr '\n' ' ')"
+        users="$(docker ps -a --filter "volume=$VOLUME_NAME" --format '{{.Names}}' | join_words)"
         row "volume" "$VOLUME_NAME" "present (used by: ${users:-none})"
     else
         row "volume" "$VOLUME_NAME" "not created"
