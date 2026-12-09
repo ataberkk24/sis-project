@@ -27,8 +27,26 @@ cleanup() {
 trap 'on_error $LINENO $?' ERR
 trap cleanup EXIT
 
-create_network() { log "TODO: create network"; }
-create_volume()  { log "TODO: create volume"; }
+# Private bridge network shared by the database and the application.
+create_network() {
+    if network_exists "$NETWORK_NAME"; then
+        log "network '$NETWORK_NAME' already exists"
+    else
+        docker network create --driver bridge "$NETWORK_NAME" >/dev/null
+        log "created network '$NETWORK_NAME'"
+    fi
+}
+
+# Named volume that keeps the PostgreSQL data between restarts.
+create_volume() {
+    if volume_exists "$VOLUME_NAME"; then
+        log "volume '$VOLUME_NAME' already exists"
+    else
+        docker volume create "$VOLUME_NAME" >/dev/null
+        log "created volume '$VOLUME_NAME'"
+    fi
+}
+
 start_database() { log "TODO: start PostgreSQL container"; }
 wait_for_db()    { log "TODO: wait for pg_isready"; }
 build_image()    { log "TODO: build application image"; }
