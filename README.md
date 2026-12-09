@@ -22,7 +22,28 @@ and the [Wiki](../../wiki) for planning and weekly progress notes.
 
 ## Docker Hub
 
-Application image: `ataberk24/sis-project-app` (link will be added once the first image is pushed).
+Application image (public): **[ataberk24/sis-project-app](https://hub.docker.com/r/ataberk24/sis-project-app)**
+
+| Tag | Description |
+|---|---|
+| `latest` | Most recent build of `develop` |
+| `v0.1` | Week 2: orchestration scripts and multi-stage image (CLI skeleton) |
+
+```bash
+docker pull ataberk24/sis-project-app:latest
+docker run --rm ataberk24/sis-project-app:latest            # prints the CLI help
+```
+
+The PostgreSQL container uses the official [`postgres`](https://hub.docker.com/_/postgres) image.
+
+## Quick start
+
+```bash
+cp .env.example .env        # adjust POSTGRES_PASSWORD
+./scripts/start.sh          # network, volume, PostgreSQL, image build, app container
+./scripts/status.sh         # show containers, network, volume and DB readiness
+./scripts/stop.sh           # stop and remove containers and network (data is kept)
+```
 
 ## License
 
