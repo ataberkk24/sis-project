@@ -66,6 +66,11 @@ start_database() {
         docker rm "$DB_CONTAINER" >/dev/null
     fi
 
+    if ! image_exists "$POSTGRES_IMAGE"; then
+        log "pulling $POSTGRES_IMAGE (first run only)"
+        docker pull --quiet "$POSTGRES_IMAGE" >/dev/null
+    fi
+
     log "starting database container '$DB_CONTAINER' ($POSTGRES_IMAGE)"
     # Credentials are passed by name (-e VAR) so they do not appear in
     # the process list; values come from .env via load_env.
