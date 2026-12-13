@@ -32,6 +32,14 @@ Student rowToStudent(const pqxx::row& row) {
     return s;
 }
 
+// libpq messages end with a newline; drop trailing whitespace.
+std::string trimmed(const char* message) {
+    std::string text = message;
+    const auto end = text.find_last_not_of(" \t\r\n");
+    text.erase(end == std::string::npos ? 0 : end + 1);
+    return text;
+}
+
 // Rolls back without letting a second error hide the first one.
 void rollback(pqxx::work& tx) noexcept {
     try {
@@ -58,7 +66,7 @@ PostgresStudentRepository::PostgresStudentRepository(const std::string& conninfo
     try {
         conn_ = std::make_unique<pqxx::connection>(conninfo);
     } catch (const pqxx::failure& e) {
-        throw DatabaseError(std::string("cannot connect to the database: ") + e.what());
+        throw DatabaseError("cannot connect to the database: " + trimmed(e.what()));
     }
 }
 
@@ -80,7 +88,7 @@ auto PostgresStudentRepository::inTransaction(const char* action, Work&& work) {
         throw DuplicateStudentError("a student with this ID already exists");
     } catch (const pqxx::failure& e) {
         rollback(tx);
-        throw DatabaseError(std::string(action) + " failed: " + e.what());
+        throw DatabaseError(std::string(action) + " failed: " + trimmed(e.what()));
     } catch (...) {
         rollback(tx);
         throw;
