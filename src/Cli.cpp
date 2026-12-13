@@ -103,8 +103,12 @@ std::map<std::string, std::string> parseOptions(const std::vector<std::string>& 
 }
 
 Cli::Cli(RepositoryProvider provider, std::string version, std::ostream& out,
-         std::ostream& err)
-    : provider_(std::move(provider)), version_(std::move(version)), out_(out), err_(err) {}
+         std::ostream& err, Logger& logger)
+    : provider_(std::move(provider)),
+      version_(std::move(version)),
+      out_(out),
+      err_(err),
+      logger_(logger) {}
 
 void Cli::printUsage(std::ostream& os) const {
     os << "Usage: sis <command> [options]\n"
@@ -119,7 +123,8 @@ void Cli::printUsage(std::ostream& os) const {
           "  -h, --help      Show this help message\n"
           "  -v, --version   Show version information\n"
           "\n"
-          "Exit codes: 0 ok, 1 usage error, 2 not found, 3 already exists, 4 database error\n";
+          "Exit codes: 0 ok, 1 usage error, 2 not found, 3 already exists,\n"
+          "            4 database error, 5 unexpected error\n";
 }
 
 int Cli::run(const std::vector<std::string>& args) {
@@ -146,17 +151,25 @@ int Cli::run(const std::vector<std::string>& args) {
 
         throw UsageError("unknown command '" + command + "'");
     } catch (const UsageError& e) {
+        logger_.error(command + ": usage error: " + e.what());
         err_ << "Error: " << e.what() << "\nRun 'sis --help' for usage.\n";
         return kExitUsage;
     } catch (const ValidationError& e) {
+        logger_.error(command + ": invalid input: " + e.what());
         err_ << "Invalid input: " << e.what() << '\n';
         return kExitUsage;
     } catch (const DuplicateStudentError& e) {
+        logger_.error(command + ": " + e.what());
         err_ << "Error: " << e.what() << '\n';
         return kExitConflict;
     } catch (const DatabaseError& e) {
+        logger_.error(command + ": database error: " + e.what());
         err_ << "Database error: " << e.what() << '\n';
         return kExitDatabase;
+    } catch (const std::exception& e) {
+        logger_.error(command + ": unexpected error: " + e.what());
+        err_ << "Unexpected error: " << e.what() << '\n';
+        return kExitInternal;
     }
 }
 
@@ -171,6 +184,7 @@ int Cli::add(const std::vector<std::string>& args) {
     s = validateStudent(s);
 
     provider_().add(s);
+    logger_.info("add id=" + std::to_string(s.id) + ": ok");
     out_ << "Student " << s.id << " added.\n";
     return kExitOk;
 }
@@ -178,6 +192,7 @@ int Cli::add(const std::vector<std::string>& args) {
 int Cli::list(const std::vector<std::string>& args) {
     parseOptions(args, {});
     const auto students = provider_().list();
+    logger_.info("list: " + std::to_string(students.size()) + " students");
     if (students.empty()) {
         out_ << "No students found.\n";
         return kExitOk;
@@ -201,9 +216,11 @@ int Cli::update(const std::vector<std::string>& args) {
     changes = validateUpdate(changes);
 
     if (!provider_().update(id, changes)) {
+        logger_.error("update id=" + std::to_string(id) + ": not found");
         err_ << "Error: no student with ID " << id << '\n';
         return kExitNotFound;
     }
+    logger_.info("update id=" + std::to_string(id) + ": ok");
     out_ << "Student " << id << " updated.\n";
     return kExitOk;
 }
@@ -213,9 +230,11 @@ int Cli::remove(const std::vector<std::string>& args) {
     const int id = parseId(require(options, "id"));
 
     if (!provider_().remove(id)) {
+        logger_.error("delete id=" + std::to_string(id) + ": not found");
         err_ << "Error: no student with ID " << id << '\n';
         return kExitNotFound;
     }
+    logger_.info("delete id=" + std::to_string(id) + ": ok");
     out_ << "Student " << id << " deleted.\n";
     return kExitOk;
 }

@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "sis/Logger.hpp"
 #include "sis/StudentRepository.hpp"
 
 namespace sis {
@@ -19,6 +20,7 @@ enum ExitCode : int {
     kExitNotFound = 2,   // no student with this ID
     kExitConflict = 3,   // ID or e-mail already in use
     kExitDatabase = 4,   // connection or other database error
+    kExitInternal = 5,   // unexpected error (bug)
 };
 
 // Wrong command line (unknown option, missing value, ...).
@@ -38,8 +40,9 @@ public:
     // so --help and --version work without a database.
     using RepositoryProvider = std::function<StudentRepository&()>;
 
+    // Every command and its result is written to `logger`.
     Cli(RepositoryProvider provider, std::string version, std::ostream& out,
-        std::ostream& err);
+        std::ostream& err, Logger& logger);
 
     // args = command-line arguments without the program name.
     int run(const std::vector<std::string>& args);
@@ -55,6 +58,7 @@ private:
     std::string version_;
     std::ostream& out_;
     std::ostream& err_;
+    Logger& logger_;
 };
 
 }  // namespace sis

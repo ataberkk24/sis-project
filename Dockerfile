@@ -38,7 +38,8 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libpqxx-7.8t64 \
     && rm -rf /var/lib/apt/lists/* \
-    && useradd --system --create-home --uid 10001 sis
+    && useradd --system --create-home --uid 10001 sis \
+    && install -d -o sis -g sis /home/sis/logs
 
 COPY --from=build /opt/sis/bin/sis-app /usr/local/bin/sis-app
 
