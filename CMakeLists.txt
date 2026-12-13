@@ -18,6 +18,31 @@ endif()
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(PQXX REQUIRED IMPORTED_TARGET libpqxx)
 
+# Ubuntu's shared libpqxx 7.10 frees a global string twice when a program
+# exits ("double free detected"), even for a three-line program. Linking
+# the static library avoids it. libpqxx 7.8 (Docker image, CI) is fine.
+if(PQXX_VERSION VERSION_GREATER_EQUAL 7.10 AND PQXX_VERSION VERSION_LESS 7.11)
+    set(SIS_PQXX_STATIC_DEFAULT ON)
+else()
+    set(SIS_PQXX_STATIC_DEFAULT OFF)
+endif()
+option(SIS_PQXX_STATIC "Link libpqxx statically" ${SIS_PQXX_STATIC_DEFAULT})
+
+add_library(sis_pqxx INTERFACE)
+if(SIS_PQXX_STATIC)
+    find_library(PQXX_STATIC_LIBRARY NAMES libpqxx.a HINTS ${PQXX_LIBRARY_DIRS})
+    if(NOT PQXX_STATIC_LIBRARY)
+        message(FATAL_ERROR "SIS_PQXX_STATIC is ON but libpqxx.a was not found")
+    endif()
+    pkg_check_modules(PQ REQUIRED IMPORTED_TARGET libpq)
+    target_include_directories(sis_pqxx INTERFACE ${PQXX_INCLUDE_DIRS})
+    target_link_libraries(sis_pqxx INTERFACE ${PQXX_STATIC_LIBRARY} PkgConfig::PQ)
+    message(STATUS "libpqxx ${PQXX_VERSION}: linking statically (${PQXX_STATIC_LIBRARY})")
+else()
+    target_link_libraries(sis_pqxx INTERFACE PkgConfig::PQXX)
+    message(STATUS "libpqxx ${PQXX_VERSION}: linking the shared library")
+endif()
+
 set(SIS_WARNINGS -Wall -Wextra -Wpedantic)
 
 # Core library: everything except main(). The CLI and the tests link it.
@@ -26,7 +51,7 @@ add_library(sis_core STATIC
 )
 target_include_directories(sis_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_options(sis_core PRIVATE ${SIS_WARNINGS})
-target_link_libraries(sis_core PUBLIC PkgConfig::PQXX)
+target_link_libraries(sis_core PUBLIC sis_pqxx)
 
 # Command-line application
 add_executable(sis-app
