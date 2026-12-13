@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 
 project(sis
-    VERSION 0.3.0
+    VERSION 0.4.0
     DESCRIPTION "Student Information System (C++ CLI + PostgreSQL)"
     LANGUAGES CXX)
 
@@ -48,7 +48,9 @@ set(SIS_WARNINGS -Wall -Wextra -Wpedantic)
 # Core library: everything except main(). The CLI and the tests link it.
 add_library(sis_core STATIC
     src/Cli.cpp
+    src/Logger.cpp
     src/PostgresStudentRepository.cpp
+    src/Validator.cpp
 )
 target_include_directories(sis_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_options(sis_core PRIVATE ${SIS_WARNINGS})

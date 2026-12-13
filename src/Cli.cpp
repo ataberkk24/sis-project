@@ -2,11 +2,12 @@
 
 #include "sis/Cli.hpp"
 
+#include "sis/Validator.hpp"
+
 #include <algorithm>
 #include <cerrno>
 #include <climits>
 #include <cstdlib>
-#include <iomanip>
 #include <ostream>
 #include <utility>
 
@@ -46,21 +47,28 @@ std::optional<std::string> optional(const std::map<std::string, std::string>& op
     return it->second;
 }
 
+// Writes `text` padded with spaces to `width` characters. Widths are
+// counted in UTF-8 characters so names like "Şükrü" stay aligned.
+void cell(std::ostream& os, const std::string& text, std::size_t width) {
+    os << text << std::string(width - std::min(width, utf8Length(text)) + 2, ' ');
+}
+
 void printTable(std::ostream& os, const std::vector<Student>& students) {
     std::size_t wId = 2, wName = 4, wSurname = 7, wDept = 4;
     for (const auto& s : students) {
         wId = std::max(wId, std::to_string(s.id).size());
-        wName = std::max(wName, s.name.size());
-        wSurname = std::max(wSurname, s.surname.size());
-        wDept = std::max(wDept, s.department.size());
+        wName = std::max(wName, utf8Length(s.name));
+        wSurname = std::max(wSurname, utf8Length(s.surname));
+        wDept = std::max(wDept, utf8Length(s.department));
     }
     const auto row = [&](const std::string& id, const std::string& name,
                          const std::string& surname, const std::string& dept,
                          const std::string& email) {
-        os << std::left << std::setw(static_cast<int>(wId)) << id << "  "
-           << std::setw(static_cast<int>(wName)) << name << "  "
-           << std::setw(static_cast<int>(wSurname)) << surname << "  "
-           << std::setw(static_cast<int>(wDept)) << dept << "  " << email << '\n';
+        cell(os, id, wId);
+        cell(os, name, wName);
+        cell(os, surname, wSurname);
+        cell(os, dept, wDept);
+        os << email << '\n';
     };
     row("ID", "NAME", "SURNAME", "DEPT", "EMAIL");
     for (const auto& s : students) {
@@ -101,8 +109,12 @@ std::map<std::string, std::string> parseOptions(const std::vector<std::string>& 
 }
 
 Cli::Cli(RepositoryProvider provider, std::string version, std::ostream& out,
-         std::ostream& err)
-    : provider_(std::move(provider)), version_(std::move(version)), out_(out), err_(err) {}
+         std::ostream& err, Logger& logger)
+    : provider_(std::move(provider)),
+      version_(std::move(version)),
+      out_(out),
+      err_(err),
+      logger_(logger) {}
 
 void Cli::printUsage(std::ostream& os) const {
     os << "Usage: sis <command> [options]\n"
@@ -117,7 +129,8 @@ void Cli::printUsage(std::ostream& os) const {
           "  -h, --help      Show this help message\n"
           "  -v, --version   Show version information\n"
           "\n"
-          "Exit codes: 0 ok, 1 usage error, 2 not found, 3 already exists, 4 database error\n";
+          "Exit codes: 0 ok, 1 usage error, 2 not found, 3 already exists,\n"
+          "            4 database error, 5 unexpected error\n";
 }
 
 int Cli::run(const std::vector<std::string>& args) {
@@ -144,14 +157,25 @@ int Cli::run(const std::vector<std::string>& args) {
 
         throw UsageError("unknown command '" + command + "'");
     } catch (const UsageError& e) {
+        logger_.error(command + ": usage error: " + e.what());
         err_ << "Error: " << e.what() << "\nRun 'sis --help' for usage.\n";
         return kExitUsage;
+    } catch (const ValidationError& e) {
+        logger_.error(command + ": invalid input: " + e.what());
+        err_ << "Invalid input: " << e.what() << '\n';
+        return kExitUsage;
     } catch (const DuplicateStudentError& e) {
+        logger_.error(command + ": " + e.what());
         err_ << "Error: " << e.what() << '\n';
         return kExitConflict;
     } catch (const DatabaseError& e) {
+        logger_.error(command + ": database error: " + e.what());
         err_ << "Database error: " << e.what() << '\n';
         return kExitDatabase;
+    } catch (const std::exception& e) {
+        logger_.error(command + ": unexpected error: " + e.what());
+        err_ << "Unexpected error: " << e.what() << '\n';
+        return kExitInternal;
     }
 }
 
@@ -163,8 +187,10 @@ int Cli::add(const std::vector<std::string>& args) {
     s.surname = require(options, "surname");
     s.department = require(options, "dept");
     s.email = require(options, "email");
+    s = validateStudent(s);
 
     provider_().add(s);
+    logger_.info("add id=" + std::to_string(s.id) + ": ok");
     out_ << "Student " << s.id << " added.\n";
     return kExitOk;
 }
@@ -172,6 +198,7 @@ int Cli::add(const std::vector<std::string>& args) {
 int Cli::list(const std::vector<std::string>& args) {
     parseOptions(args, {});
     const auto students = provider_().list();
+    logger_.info("list: " + std::to_string(students.size()) + " students");
     if (students.empty()) {
         out_ << "No students found.\n";
         return kExitOk;
@@ -192,11 +219,14 @@ int Cli::update(const std::vector<std::string>& args) {
     if (changes.empty()) {
         throw UsageError("update needs at least one of --name, --surname, --dept, --email");
     }
+    changes = validateUpdate(changes);
 
     if (!provider_().update(id, changes)) {
+        logger_.error("update id=" + std::to_string(id) + ": not found");
         err_ << "Error: no student with ID " << id << '\n';
         return kExitNotFound;
     }
+    logger_.info("update id=" + std::to_string(id) + ": ok");
     out_ << "Student " << id << " updated.\n";
     return kExitOk;
 }
@@ -206,9 +236,11 @@ int Cli::remove(const std::vector<std::string>& args) {
     const int id = parseId(require(options, "id"));
 
     if (!provider_().remove(id)) {
+        logger_.error("delete id=" + std::to_string(id) + ": not found");
         err_ << "Error: no student with ID " << id << '\n';
         return kExitNotFound;
     }
+    logger_.info("delete id=" + std::to_string(id) + ": ok");
     out_ << "Student " << id << " deleted.\n";
     return kExitOk;
 }
