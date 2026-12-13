@@ -1,51 +1,28 @@
 // Student Information System - command-line entry point.
 //
-// At this stage the program only prints usage and version information.
-// The CRUD commands are implemented in later issues.
+// Connects to PostgreSQL only when a command needs data. Connection
+// settings come from the standard libpq variables (PGHOST, PGDATABASE,
+// PGUSER, PGPASSWORD), which start.sh passes to the container.
 
 #include <iostream>
+#include <memory>
 #include <string>
+#include <vector>
 
-namespace {
-
-void printUsage(std::ostream& out) {
-    out << "Usage: sis <command> [options]\n"
-           "\n"
-           "Commands:\n"
-           "  add     --id <id> --name <name> --surname <surname> --dept <dept> --email <email>\n"
-           "  list\n"
-           "  update  --id <id> [--name ..] [--surname ..] [--dept ..] [--email ..]\n"
-           "  delete  --id <id>\n"
-           "\n"
-           "Options:\n"
-           "  -h, --help      Show this help message\n"
-           "  -v, --version   Show version information\n";
-}
-
-}  // namespace
+#include "sis/Cli.hpp"
+#include "sis/PostgresStudentRepository.hpp"
 
 int main(int argc, char* argv[]) {
-    if (argc < 2) {
-        printUsage(std::cerr);
-        return 1;
-    }
+    std::unique_ptr<sis::PostgresStudentRepository> repository;
 
-    const std::string command = argv[1];
+    const auto provider = [&repository]() -> sis::StudentRepository& {
+        if (!repository) {
+            repository = std::make_unique<sis::PostgresStudentRepository>();
+            repository->ensureSchema();
+        }
+        return *repository;
+    };
 
-    if (command == "-h" || command == "--help") {
-        printUsage(std::cout);
-        return 0;
-    }
-    if (command == "-v" || command == "--version") {
-        std::cout << "sis " << SIS_VERSION << '\n';
-        return 0;
-    }
-    if (command == "add" || command == "list" || command == "update" || command == "delete") {
-        std::cerr << "sis: command '" << command << "' is not implemented yet\n";
-        return 2;
-    }
-
-    std::cerr << "sis: unknown command '" << command << "'\n\n";
-    printUsage(std::cerr);
-    return 1;
+    sis::Cli cli(provider, SIS_VERSION, std::cout, std::cerr);
+    return cli.run(std::vector<std::string>(argv + 1, argv + argc));
 }
