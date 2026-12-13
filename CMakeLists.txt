@@ -65,3 +65,15 @@ target_compile_options(sis-app PRIVATE ${SIS_WARNINGS})
 target_link_libraries(sis-app PRIVATE sis_core)
 
 install(TARGETS sis-app RUNTIME DESTINATION bin)
+
+# Tests (GoogleTest + CTest). The Docker image builds with SIS_BUILD_TESTS=OFF.
+option(SIS_BUILD_TESTS "Build unit and integration tests" ON)
+if(SIS_BUILD_TESTS)
+    find_package(GTest QUIET)
+    if(GTest_FOUND)
+        enable_testing()
+        add_subdirectory(tests)
+    else()
+        message(WARNING "GoogleTest not found - tests are not built (apt install libgtest-dev)")
+    endif()
+endif()

@@ -22,7 +22,7 @@ COPY CMakeLists.txt ./
 COPY include/ include/
 COPY src/ src/
 
-RUN cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+RUN cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DSIS_BUILD_TESTS=OFF \
     && cmake --build build --parallel \
     && cmake --install build --prefix /opt/sis --strip
 
