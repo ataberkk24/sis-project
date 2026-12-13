@@ -20,13 +20,6 @@ std::string trim(const std::string& value) {
     return value.substr(first, last - first + 1);
 }
 
-// Number of characters in a UTF-8 string (continuation bytes not counted).
-std::size_t utf8Length(const std::string& value) {
-    return static_cast<std::size_t>(std::count_if(value.begin(), value.end(), [](char c) {
-        return (static_cast<unsigned char>(c) & 0xC0) != 0x80;
-    }));
-}
-
 std::string toLower(std::string value) {
     std::transform(value.begin(), value.end(), value.begin(),
                    [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
@@ -49,6 +42,13 @@ bool isDomainChar(unsigned char c) {
 }
 
 }  // namespace
+
+std::size_t utf8Length(const std::string& value) {
+    // UTF-8 continuation bytes (10xxxxxx) do not start a new character.
+    return static_cast<std::size_t>(std::count_if(value.begin(), value.end(), [](char c) {
+        return (static_cast<unsigned char>(c) & 0xC0) != 0x80;
+    }));
+}
 
 std::string validateName(const std::string& value, const std::string& field) {
     const std::string name = trim(value);
@@ -91,7 +91,9 @@ std::string validateDepartment(const std::string& value) {
 
 std::string validateEmail(const std::string& value) {
     const std::string email = toLower(trim(value));
-    const std::string invalid = "invalid e-mail address '" + trim(value) + "'";
+    // The value is not repeated in the message: messages are also logged
+    // and the log must not contain personal data.
+    const std::string invalid = "invalid e-mail address (expected name@domain.tld)";
 
     if (email.empty() || email.size() > kMaxEmailLength) {
         throw ValidationError("e-mail must be 1-" + std::to_string(kMaxEmailLength) +

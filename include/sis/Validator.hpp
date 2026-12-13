@@ -21,6 +21,9 @@ constexpr std::size_t kMinDeptLength = 2;
 constexpr std::size_t kMaxDeptLength = 20;
 constexpr std::size_t kMaxEmailLength = 100;
 
+// Number of characters (not bytes) in a UTF-8 string.
+std::size_t utf8Length(const std::string& value);
+
 // Each function returns the normalised value or throws ValidationError.
 //
 // name / surname : 1-50 characters; letters (UTF-8 allowed, e.g. "Şükrü"),

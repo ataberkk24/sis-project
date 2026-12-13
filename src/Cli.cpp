@@ -8,7 +8,6 @@
 #include <cerrno>
 #include <climits>
 #include <cstdlib>
-#include <iomanip>
 #include <ostream>
 #include <utility>
 
@@ -48,21 +47,28 @@ std::optional<std::string> optional(const std::map<std::string, std::string>& op
     return it->second;
 }
 
+// Writes `text` padded with spaces to `width` characters. Widths are
+// counted in UTF-8 characters so names like "Şükrü" stay aligned.
+void cell(std::ostream& os, const std::string& text, std::size_t width) {
+    os << text << std::string(width - std::min(width, utf8Length(text)) + 2, ' ');
+}
+
 void printTable(std::ostream& os, const std::vector<Student>& students) {
     std::size_t wId = 2, wName = 4, wSurname = 7, wDept = 4;
     for (const auto& s : students) {
         wId = std::max(wId, std::to_string(s.id).size());
-        wName = std::max(wName, s.name.size());
-        wSurname = std::max(wSurname, s.surname.size());
-        wDept = std::max(wDept, s.department.size());
+        wName = std::max(wName, utf8Length(s.name));
+        wSurname = std::max(wSurname, utf8Length(s.surname));
+        wDept = std::max(wDept, utf8Length(s.department));
     }
     const auto row = [&](const std::string& id, const std::string& name,
                          const std::string& surname, const std::string& dept,
                          const std::string& email) {
-        os << std::left << std::setw(static_cast<int>(wId)) << id << "  "
-           << std::setw(static_cast<int>(wName)) << name << "  "
-           << std::setw(static_cast<int>(wSurname)) << surname << "  "
-           << std::setw(static_cast<int>(wDept)) << dept << "  " << email << '\n';
+        cell(os, id, wId);
+        cell(os, name, wName);
+        cell(os, surname, wSurname);
+        cell(os, dept, wDept);
+        os << email << '\n';
     };
     row("ID", "NAME", "SURNAME", "DEPT", "EMAIL");
     for (const auto& s : students) {
