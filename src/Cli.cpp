@@ -2,6 +2,8 @@
 
 #include "sis/Cli.hpp"
 
+#include "sis/Validator.hpp"
+
 #include <algorithm>
 #include <cerrno>
 #include <climits>
@@ -146,6 +148,9 @@ int Cli::run(const std::vector<std::string>& args) {
     } catch (const UsageError& e) {
         err_ << "Error: " << e.what() << "\nRun 'sis --help' for usage.\n";
         return kExitUsage;
+    } catch (const ValidationError& e) {
+        err_ << "Invalid input: " << e.what() << '\n';
+        return kExitUsage;
     } catch (const DuplicateStudentError& e) {
         err_ << "Error: " << e.what() << '\n';
         return kExitConflict;
@@ -163,6 +168,7 @@ int Cli::add(const std::vector<std::string>& args) {
     s.surname = require(options, "surname");
     s.department = require(options, "dept");
     s.email = require(options, "email");
+    s = validateStudent(s);
 
     provider_().add(s);
     out_ << "Student " << s.id << " added.\n";
@@ -192,6 +198,7 @@ int Cli::update(const std::vector<std::string>& args) {
     if (changes.empty()) {
         throw UsageError("update needs at least one of --name, --surname, --dept, --email");
     }
+    changes = validateUpdate(changes);
 
     if (!provider_().update(id, changes)) {
         err_ << "Error: no student with ID " << id << '\n';

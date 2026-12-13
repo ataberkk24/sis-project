@@ -49,6 +49,7 @@ set(SIS_WARNINGS -Wall -Wextra -Wpedantic)
 add_library(sis_core STATIC
     src/Cli.cpp
     src/PostgresStudentRepository.cpp
+    src/Validator.cpp
 )
 target_include_directories(sis_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_compile_options(sis_core PRIVATE ${SIS_WARNINGS})
