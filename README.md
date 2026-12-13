@@ -1,5 +1,8 @@
 # Student Information System (SIS) on Docker
 
+[![CI](https://github.com/ataberkk24/sis-project/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/ataberkk24/sis-project/actions/workflows/ci.yml)
+[![Docker Hub](https://img.shields.io/badge/Docker%20Hub-ataberk24%2Fsis--project--app-blue?logo=docker)](https://hub.docker.com/r/ataberk24/sis-project-app)
+
 A C++ command-line Student Information System that stores student records in
 PostgreSQL. The system runs as two Docker containers (PostgreSQL + the C++
 application) on a private Docker network and is orchestrated with Bash scripts
