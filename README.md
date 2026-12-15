@@ -10,18 +10,88 @@ application) on a private Docker network and is orchestrated with Bash scripts
 
 > System Programming term project (individual).
 
-## Status
+## Features
 
-Work in progress. See the [Projects board](../../projects), [Issues](../../issues)
-and the [Wiki](../../wiki) for planning and weekly progress notes.
+- **CRUD from the command line**: `add`, `list`, `update`, `delete` students
+  (ID, name, surname, department, e-mail)
+- **PostgreSQL via libpqxx**: every change runs in a transaction (commit / rollback),
+  only parameterised queries
+- **Input validation** (UTF-8 names, department, e-mail format) and clear exit codes
+- **Logging** of every operation and error, without personal data
+- **Docker**: multi-stage image (non-root), private bridge network, named volume,
+  no published database port
+- **Bash orchestration**: `start.sh`, `stop.sh`, `status.sh`, `reset.sh`, `push.sh`,
+  `test.sh` – idempotent, `set -euo pipefail`, traps, ShellCheck clean
+- **52 tests** (GoogleTest): 43 unit tests + 9 integration tests against PostgreSQL
+- **GitHub Actions CI**: ShellCheck, build with `-Werror`, tests, end-to-end run of the
+  real system
 
-## Planned features
+## Architecture
 
-- Add, list, update and delete students (ID, name, surname, department, email)
-- PostgreSQL access through libpqxx with transactions (commit/rollback)
-- Input validation, error handling and logging
-- Unit and integration tests, GitHub Actions CI
-- Bash orchestration: `start.sh`, `stop.sh`, `reset.sh`, `status.sh`, `push.sh`
+```
+ host                                    private network sis-net
+┌──────────────┐  docker exec   ┌───────────────────┐  SQL (libpqxx)  ┌──────────────────┐
+│ ./sis <cmd>  │ ─────────────▶ │ sis-app container │ ──────────────▶ │ sis-db container │
+│ scripts/*.sh │                │ C++ CLI (sis-app) │                 │ PostgreSQL       │
+└──────────────┘                └───────────────────┘                 └────────┬─────────┘
+                                                                               │
+                                                                     volume sis-db-data
+```
+
+## Quick start
+
+Requirements: Docker and Bash (details in [INSTALL.md](INSTALL.md)).
+
+```bash
+git clone https://github.com/ataberkk24/sis-project.git && cd sis-project
+cp .env.example .env              # change POSTGRES_PASSWORD
+./scripts/start.sh                # network, volume, PostgreSQL, image, app container
+
+./sis add --id 1001 --name Ali --surname Yilmaz --dept CSE --email ali@school.edu
+./sis list
+./sis update --id 1001 --dept EEE
+./sis delete --id 1001
+
+./scripts/status.sh               # what is running
+./scripts/stop.sh                 # stop (data is kept)
+./scripts/reset.sh                # remove everything including the data
+```
+
+Full usage, input rules, exit codes and logging: [MANUAL.md](MANUAL.md).
+
+## Documentation
+
+| Document | Content |
+|---|---|
+| [INSTALL.md](INSTALL.md) | requirements, configuration (`.env`), local build and tests, troubleshooting |
+| [MANUAL.md](MANUAL.md) | scripts, CLI commands, input rules, exit codes, logging, data and security |
+| [Wiki](../../wiki) | weekly progress notes and design decisions |
+| [Projects board](https://github.com/users/ataberkk24/projects/1) | task tracking |
+
+## Project structure
+
+```
+├── include/sis/          headers (Student, StudentRepository, Cli, Validator, Logger, ...)
+├── src/                  C++ sources and main.cpp
+├── tests/unit/           GoogleTest unit tests (in-memory repository)
+├── tests/integration/    tests against a real PostgreSQL
+├── scripts/              start / stop / status / reset / push / test + common.sh
+├── sis                   wrapper: runs the CLI inside the app container
+├── Dockerfile            multi-stage build (ubuntu:24.04, libpqxx)
+├── CMakeLists.txt        C++17 build, options SIS_BUILD_TESTS, SIS_PQXX_STATIC
+├── .github/workflows/    CI pipeline
+└── .env.example          configuration template (copy to .env)
+```
+
+## Testing
+
+```bash
+./scripts/test.sh               # build + all 52 tests (temporary PostgreSQL container)
+./scripts/test.sh --unit-only   # 43 unit tests, no Docker needed
+shellcheck scripts/*.sh sis
+```
+
+The same checks run in [GitHub Actions](../../actions) on every push and pull request.
 
 ## Docker Hub
 
@@ -29,25 +99,23 @@ Application image (public): **[ataberk24/sis-project-app](https://hub.docker.com
 
 | Tag | Description |
 |---|---|
-| `latest` | Most recent build of `develop` |
-| `v0.1` | Week 2: orchestration scripts and multi-stage image (CLI skeleton) |
+| `latest` | most recent release |
+| `v0.1` | week 2: orchestration scripts and multi-stage image (CLI skeleton) |
 
 ```bash
 docker pull ataberk24/sis-project-app:latest
 docker run --rm ataberk24/sis-project-app:latest            # prints the CLI help
 ```
 
-The PostgreSQL container uses the official [`postgres`](https://hub.docker.com/_/postgres) image.
+New versions are published with `./scripts/push.sh vX.Y`. The database uses the
+official [`postgres`](https://hub.docker.com/_/postgres) image.
 
-## Quick start
+## Development workflow
 
-```bash
-cp .env.example .env        # adjust POSTGRES_PASSWORD
-./scripts/start.sh          # network, volume, PostgreSQL, image build, app container
-./scripts/status.sh         # show containers, network, volume and DB readiness
-./scripts/stop.sh           # stop and remove containers and network (data is kept)
-```
+`main` (releases) ← `develop` (integration) ← `feature/*` branches. Every change has an
+issue, is developed on a feature branch and merged into `develop` through a
+self-reviewed pull request with a green CI run.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE) © 2026 Ataberk Alkan
