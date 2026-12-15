@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+#
+# sis - run the Student Information System CLI.
+#
+# The application runs inside the 'sis-app' container started by
+# ./scripts/start.sh; this wrapper forwards all arguments to it:
+#
+#     ./sis add --id 1001 --name Ali --surname Yilmaz --dept CSE --email ali@school.edu
+#     ./sis list
+#     ./sis update --id 1001 --email ali.yilmaz@school.edu
+#     ./sis delete --id 1001
+#
+# The exit code of the application is passed through unchanged.
+
+set -euo pipefail
+
+# shellcheck source=scripts/common.sh
+source "$(dirname "${BASH_SOURCE[0]}")/scripts/common.sh"
+
+require_docker
+load_env
+
+if ! container_running "$APP_CONTAINER"; then
+    die "application container '$APP_CONTAINER' is not running - run ./scripts/start.sh first"
+fi
+
+exec docker exec "$APP_CONTAINER" sis-app "$@"
