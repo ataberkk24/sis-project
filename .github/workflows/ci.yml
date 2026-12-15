@@ -83,6 +83,16 @@ jobs:
           ./sis list | grep -q "No students found."
       - name: Start is idempotent
         run: ./scripts/start.sh
-      - name: Stop
+      - name: Stop keeps the data
+        run: |
+          ./sis add --id 1002 --name Ayse --surname Kaya --dept EEE --email ayse@school.edu
+          ./scripts/stop.sh
+          ./scripts/start.sh
+          ./sis list | grep -q "1002"
+      - name: Image passes the push.sh checks (dry run)
+        run: ./scripts/push.sh v0.0.0 --dry-run
+      - name: Reset removes everything
         if: always()
-        run: ./scripts/stop.sh
+        run: |
+          ./scripts/reset.sh --yes
+          ! docker volume inspect sis-db-data >/dev/null 2>&1
