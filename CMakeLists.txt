@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 
 project(sis
-    VERSION 0.4.0
+    VERSION 1.0.0
     DESCRIPTION "Student Information System (C++ CLI + PostgreSQL)"
     LANGUAGES CXX)
 

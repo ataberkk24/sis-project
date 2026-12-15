@@ -65,6 +65,7 @@ Full usage, input rules, exit codes and logging: [MANUAL.md](MANUAL.md).
 |---|---|
 | [INSTALL.md](INSTALL.md) | requirements, configuration (`.env`), local build and tests, troubleshooting |
 | [MANUAL.md](MANUAL.md) | scripts, CLI commands, input rules, exit codes, logging, data and security |
+| [CHANGELOG.md](CHANGELOG.md) | changes per version |
 | [Wiki](../../wiki) | weekly progress notes and design decisions |
 | [Projects board](https://github.com/users/ataberkk24/projects/1) | task tracking |
 
@@ -100,6 +101,7 @@ Application image (public): **[ataberk24/sis-project-app](https://hub.docker.com
 | Tag | Description |
 |---|---|
 | `latest` | most recent release |
+| `v1.0` | release 1.0.0: complete system (CRUD, validation, logging, tests, CI) |
 | `v0.1` | week 2: orchestration scripts and multi-stage image (CLI skeleton) |
 
 ```bash
