@@ -34,15 +34,16 @@ How to operate the Student Information System (SIS) once it is installed
 All scripts use `set -euo pipefail` and error traps, read settings from `.env`,
 and are **idempotent**: running them twice is safe.
 
-Example status:
+Example status of a running system (resources that do not exist are shown as
+`not created`, a stopped database as `not available`):
 
 ```
 [status] Student Information System status
-  container  sis-db                             running (up 2 minutes)
-  container  sis-app                            running (up 2 minutes)
-  network    sis-net                            sis-app sis-db
-  volume     sis-db-data                        used by sis-db
-  image      ataberk24/sis-project-app:latest   built 2026-12-15 10:12:03
+  container  sis-db                             running (postgres:latest)
+  container  sis-app                            running (ataberk24/sis-project-app:latest)
+  network    sis-net                            present (members: sis-app sis-db)
+  volume     sis-db-data                        present (used by: sis-db)
+  image      ataberk24/sis-project-app:latest   built 2026-12-15 13:17:36
   database   sis                                accepting connections
 ```
 
