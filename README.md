@@ -118,6 +118,27 @@ official [`postgres`](https://hub.docker.com/_/postgres) image.
 issue, is developed on a feature branch and merged into `develop` through a
 self-reviewed pull request with a green CI run.
 
+## References
+
+All code in this repository was written for this project; no code was copied
+from other projects. The following documentation and tools were used as
+references:
+
+| Topic | Source |
+|---|---|
+| PostgreSQL C++ client | libpqxx documentation: <https://pqxx.org/libpqxx/> and <https://github.com/jtv/libpqxx> |
+| SQL, constraints, transactions | PostgreSQL documentation: <https://www.postgresql.org/docs/> |
+| Database container | Official `postgres` image: <https://hub.docker.com/_/postgres> |
+| Images, networks, volumes, multi-stage builds | Docker documentation: <https://docs.docker.com/> |
+| Build system | CMake documentation: <https://cmake.org/cmake/help/latest/> |
+| Unit and integration tests | GoogleTest: <https://google.github.io/googletest/> |
+| Shell scripts | GNU Bash manual: <https://www.gnu.org/software/bash/manual/> |
+| Script linting | ShellCheck: <https://www.shellcheck.net/> |
+| CI pipeline | GitHub Actions documentation: <https://docs.github.com/en/actions> |
+| Commit messages | Conventional Commits: <https://www.conventionalcommits.org/> |
+| Versioning and changelog | Semantic Versioning: <https://semver.org/>, Keep a Changelog: <https://keepachangelog.com/> |
+| UTF-8 character counting | RFC 3629 (UTF-8): <https://www.rfc-editor.org/rfc/rfc3629> |
+
 ## License
 
 [MIT](LICENSE) © 2026 Ataberk Alkan
