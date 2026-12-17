@@ -66,6 +66,7 @@ Full usage, input rules, exit codes and logging: [MANUAL.md](MANUAL.md).
 | [INSTALL.md](INSTALL.md) | requirements, configuration (`.env`), local build and tests, troubleshooting |
 | [MANUAL.md](MANUAL.md) | scripts, CLI commands, input rules, exit codes, logging, data and security |
 | [CHANGELOG.md](CHANGELOG.md) | changes per version |
+| [Presentation](docs/presentation/) | slides (PPTX/PDF), [demo script](docs/presentation/DEMO.md), [Q&A](docs/presentation/QA.md) |
 | [Wiki](../../wiki) | weekly progress notes and design decisions |
 | [Projects board](https://github.com/users/ataberkk24/projects/1) | task tracking |
 
@@ -80,6 +81,7 @@ Full usage, input rules, exit codes and logging: [MANUAL.md](MANUAL.md).
 ├── sis                   wrapper: runs the CLI inside the app container
 ├── Dockerfile            multi-stage build (ubuntu:24.04, libpqxx)
 ├── CMakeLists.txt        C++17 build, options SIS_BUILD_TESTS, SIS_PQXX_STATIC
+├── docs/presentation/    slides, demo script, Q&A
 ├── .github/workflows/    CI pipeline
 └── .env.example          configuration template (copy to .env)
 ```
